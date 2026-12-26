@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gastos totais - versão 02</title><meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}:root{--bg:#f3f2fb;--c:#fff;--t:#2b2b3a;--a:#6a5cf0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root{--bg:#15151c;--c:#22222c;--t:#f2f2f6;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--t)}main{max-width:420px;margin:auto;padding:16px 16px 40px}
+header{background:linear-gradient(135deg,#6a5cf0,#b05cf0 60%,#f05cae);color:#fff;border-radius:24px;padding:20px;text-align:center}h1{font-size:22px;margin:0}
+.card{background:var(--c);border-radius:16px;padding:14px;margin-top:10px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px solid #8884;background:var(--c);color:var(--t)}
+.w{width:100%;margin-top:8px}.p{background:var(--a);color:#fff;border:0;font-weight:600}nav{display:flex;gap:6px;margin-top:12px}nav button{flex:1;padding:10px 4px}
+#saldo{text-align:center;font-size:30px;font-weight:700}#saldo small{display:block;font-size:15px}
+.bar{height:8px;border-radius:8px;background:var(--a);margin-top:8px}small{opacity:.7}
+.foto{flex:1;text-align:center;padding:12px;border:1.5px solid var(--a);border-radius:12px;font-weight:600}
+</style></head><body><main>
+<header><h1>Gastos totais</h1><div id="tot"></div><small>Ano Novo em Ravenna · Versão 02</small></header>
+<div class="card" id="saldo"></div>
+<nav><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
+<div id="lista"></div>
+<form class="card" onsubmit="add(event)"><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
+<img id="prev" hidden alt="Foto da notinha" style="width:100%;border-radius:12px;margin-top:8px"><button type="button" class="w" id="qb" onclick="abrir()">Quem participa: todos</button><div id="qp" hidden></div><button class="w p">Enviar</button></form>
+<small>Começa com dados de exemplo. Os dados ficam só neste aparelho.</small>
+</main><script>
+let d={p:['Você','Pessoa 2','Pessoa 3'],n:[[0,'Mercado',12000],[1,'Bebidas',6000]]},aba='p',foto='';
+try{d=JSON.parse(localStorage.v02)||d}catch(e){}
+d.p[0]='Você';
+const $=i=>document.getElementById(i),R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),E=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function calc(){const g=d.p.map((_,i)=>d.n.filter(n=>n[0]==i).reduce((s,n)=>s+n[2],0)),T=g.reduce((a,b)=>a+b,0),s=g.slice();
+d.n.forEach(n=>{const m=n[4]||d.p.map((_,i)=>i),q=Math.floor(n[2]/m.length),r=n[2]%m.length;m.forEach((i,k)=>s[i]-=q+(k<r?1:0))});
+const D=[],C=[],A=[];s.forEach((x,i)=>x<0?D.push([i,-x]):x>0&&C.push([i,x]));let i=0,j=0;
+while(i<D.length&&j<C.length){const v=Math.min(D[i][1],C[j][1]);A.push([D[i][0],C[j][0],v]);D[i][1]-=v;C[j][1]-=v;if(!D[i][1])i++;if(!C[j][1])j++}return{g,T,s,A}}
+function draw(){const{g,T,s,A}=calc(),x=s[0];
+$('tot').textContent=R(T)+' no grupo';
+$('saldo').innerHTML=`<small>${x<0?'Você deve':x>0?'Você recebe':'Quitado'}</small>${x?R(Math.abs(x)):'✓'}`;$('saldo').style.color=x<0?'#e5484d':x>0?'#22a35a':'#9a9aa5';
+const max=Math.max(...g,1),c=h=>`<div class="card">${h}</div>`;
+$('lista').innerHTML=aba=='p'?d.p.map((p,i)=>c(`<div class="row"><span>${E(p)}</span><b>${R(g[i])}</b></div><div class="bar" style="width:${g[i]/max*100}%"></div>`)).join('')
+:aba=='n'?d.n.map((n,i)=>c(`<div class="row">${n[3]?`<img src="${n[3]}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px">`:''}<span>${E(n[1])}<br><small>Pago por ${E(d.p[n[0]])} · Dividido com ${n[4]?n[4].map(k=>E(d.p[k])).join(', '):'todos'}</small></span><b>${R(n[2])}</b><button onclick="del(this,${i})">Apagar</button></div>`)).join('')||c('Nenhuma notinha ainda.')
+:A.map(a=>c(`${E(d.p[a[0]])} paga <b>${R(a[2])}</b> para ${E(d.p[a[1]])}`)).join('')||c('Ninguém deve nada.')}
+function save(){try{localStorage.v02=JSON.stringify(d)}catch(e){}draw()}
+function add(ev){ev.preventDefault();d.n.push([0,$('nome').value,Math.round($('val').value*100),foto,sel]);ev.target.reset();sel=null;$('qp').hidden=true;$('qb').textContent='Quem participa: todos';foto='';$('prev').hidden=true;save()}
+let sel=null;
+function abrir(){$('qp').innerHTML=d.p.map((p,i)=>`<label class="card row" style="border:1px solid #8884">${E(p)}<input type="checkbox" value="${i}" ${!sel||sel.includes(i)?'checked':''}></label>`).join('')+'<button type="button" class="w" onclick="ok()">OK</button>';$('qp').hidden=false}
+function ok(){const m=[...$('qp').querySelectorAll('input:checked')].map(c=>+c.value);if(!m.length){$('qb').textContent='Marque pelo menos uma pessoa';return}sel=m.length==d.p.length?null:m;$('qb').textContent='Quem participa: '+(sel?sel.map(i=>d.p[i]).join(', '):'todos');$('qp').hidden=true}
+function pegar(f){const a=f.files[0];if(!a)return;const i=new Image();i.onload=()=>{const k=Math.min(1,500/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('prev').src=foto;$('prev').hidden=false};i.src=URL.createObjectURL(a);f.value=''}
+function del(b,i){if(b.dataset.c){d.n.splice(i,1);save()}else{b.dataset.c=1;b.textContent='Confirmar'}}
+draw()
+</script></body></html>
