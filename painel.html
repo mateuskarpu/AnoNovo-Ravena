@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GASTRÔMETRO DA GALERA - versão 10</title>
+<title>GASTRÔMETRO DA GALERA - versão 17</title>
 <meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
 <script>
   // Trava de login: quem abrir sem ter entrado volta pra tela de login
   const meuUsuario = sessionStorage.getItem('usuario');
   if (!meuUsuario) location.href = 'index.html';
   const nomeBruto = sessionStorage.getItem('nome') || meuUsuario || '';
+  const meuEmoji = sessionStorage.getItem('emoji') || '🙂';
   const meuNome = nomeBruto.charAt(0).toUpperCase() + nomeBruto.slice(1);
 </script>
 <style>
@@ -24,12 +25,13 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
 .bar{height:8px;border-radius:8px;background:var(--a);margin-top:8px}small{opacity:.7}
 .foto{flex:1;text-align:center;padding:12px;border:1.5px solid var(--a);border-radius:12px;font-weight:600}
 #ola{font-size:16px;font-weight:600;margin-bottom:6px}
-.deve{color:#e5484d;font-weight:600}.recebe{color:#22a35a;font-weight:600}.quitado{opacity:.6;font-weight:600}
+.deve{color:#e5484d;font-weight:600}.recebe{color:#22a35a;font-weight:600}.quitado{color:var(--t);opacity:1;font-weight:600}
 #nivel{font-size:20px;font-weight:800;margin-top:4px}
 #tot{font-size:15px;margin-top:2px}
 .medidor{height:16px;border-radius:99px;background:#ffffff33;margin:14px 0 6px;overflow:hidden}
 #ponteiro{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#22a35a,#f5c542 55%,#e5484d);transition:width .5s}
 .escala{display:flex;justify-content:space-between;font-size:11px;opacity:.85}
+[hidden]{display:none!important}
 </style></head><body><main>
 <header>
   <div id="ola"></div>
@@ -38,23 +40,23 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
   <div class="medidor"><div id="ponteiro"></div></div>
   <div class="escala"><span>🟢 Econômico</span><span>🟡 No ritmo da festa</span><span>Super gastador 🔴</span></div>
   <div id="tot"></div>
-  <small>Ano Novo em Ravenna · Versão 10</small>
+  <small>Ano Novo em Ravenna · Versão 17</small>
 </header>
 <div class="card" id="saldo"><small>Quitado</small>R$ 0,00</div>
-<form class="card" onsubmit="add(event)"><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
+<form class="card" onsubmit="add(event)" hidden><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
 <img id="prev" hidden alt="Foto da notinha" style="width:100%;border-radius:12px;margin-top:8px"><button type="button" class="w" id="qb" onclick="abrir()">Quem participa: todos</button><div id="qp" hidden></div><button class="w p">Enviar</button></form>
-<nav><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
+<nav hidden><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
 <div id="lista"></div>
 </main><script>
 const API='https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
-let pessoas=[{usuario:meuUsuario,nome:meuNome}];
+let pessoas=[{usuario:meuUsuario,nome:meuNome,emoji:meuEmoji}];
 let d={n:[]},aba='p',foto='',sel=null;
 try{d=JSON.parse(localStorage.v04)||d}catch(e){}
 if(!Array.isArray(d.n))d={n:[]};
 document.getElementById('ola').textContent='Olá, '+meuNome+'!';
 const $=i=>document.getElementById(i),R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const cap=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1)};
-const nomeDe=u=>{const p=pessoas.find(p=>p.usuario===u);return cap(p?p.nome:u)};
+const nomeDe=u=>{const p=pessoas.find(p=>p.usuario===u);return (p&&p.emoji?p.emoji+' ':'🙂 ')+cap(p?p.nome:u)};
 const participantes=n=>n[4]&&n[4].length?n[4]:pessoas.map(p=>p.usuario);
 function partes(n){const m=participantes(n),q=Math.floor(n[2]/m.length),r=n[2]%m.length,o={};m.forEach((u,k)=>o[u]=q+(k<r?1:0));return o}
 function calc(){
@@ -85,16 +87,16 @@ $('tot').textContent=R(T)+' no grupo';
 $('saldo').innerHTML=`<small>${x<0?'Você deve':x>0?'Você recebe':'Quitado'}</small>${R(Math.abs(x))}`;$('saldo').style.color=x<0?'#e5484d':x>0?'#22a35a':'#9a9aa5';
 const max=Math.max(...pessoas.map(p=>g[p.usuario]||0),1),c=h=>`<div class="card">${h}</div>`;
 const outros=pessoas.filter(p=>p.usuario!==meuUsuario);
-$('lista').innerHTML=aba=='p'?(outros.length?outros.map(p=>{const v=entreNos(p.usuario);
+$('lista').innerHTML=aba=='p'?(outros.length?c(outros.map(p=>{const v=entreNos(p.usuario);
   const txt=v>0?'Te deve':v<0?'Você deve':'Quitado';
   const cls=v>0?'recebe':v<0?'deve':'quitado';
-  return c(`<div class="row"><span>${E(cap(p.nome))}</span><b>${R(g[p.usuario]||0)}</b></div><div class="bar" style="width:${(g[p.usuario]||0)/max*100}%"></div><div class="row" style="margin-top:8px"><span class="${cls}">${txt}</span><b class="${cls}">${v?R(Math.abs(v)):'✓'}</b></div>`)}).join('')
+  return `<div class="row" style="padding:8px 0;border-bottom:1px solid #8883;gap:12px"><span style="display:flex;align-items:center;gap:12px"><span style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#6a5cf033,#f05cae33);display:flex;align-items:center;justify-content:center;font-size:32px;flex:none">${p.emoji||'🙂'}</span><span>${E(cap(p.nome))}<br><small class="${cls}">${txt}</small></span></span><b class="${cls}">${v?R(Math.abs(v)):'✓'}</b></div>`}).join(''))
   :c('Nenhum outro usuário ainda. Quando alguém se registrar, aparece aqui.'))
 :aba=='n'?d.n.map((n,i)=>c(`<div class="row">${n[3]?`<img src="${n[3]}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px">`:''}<span>${E(n[1])}<br><small>Pago por ${E(nomeDe(n[0]))} · Dividido com ${n[4]?n[4].map(u=>E(nomeDe(u))).join(', '):'todos'}</small></span><b>${R(n[2])}</b><button onclick="del(this,${i})">Apagar</button></div>`)).join('')||c('Nenhuma notinha ainda.')
 :A.map(a=>c(`${E(nomeDe(a[0]))} paga <b>${R(a[2])}</b> para ${E(nomeDe(a[1]))}`)).join('')||c('Ninguém deve nada.')}
 function save(){try{localStorage.v04=JSON.stringify(d)}catch(e){}draw()}
 function add(ev){ev.preventDefault();d.n.push([meuUsuario,$('nome').value,Math.round($('val').value*100),foto,sel]);ev.target.reset();sel=null;$('qp').hidden=true;$('qb').textContent='Quem participa: todos';foto='';$('prev').hidden=true;save()}
-function abrir(){$('qp').innerHTML=pessoas.map(p=>`<label class="card row" style="border:1px solid #8884">${E(cap(p.nome))}<input type="checkbox" value="${E(p.usuario)}" ${!sel||sel.includes(p.usuario)?'checked':''}></label>`).join('')+'<button type="button" class="w" onclick="ok()">OK</button>';$('qp').hidden=false}
+function abrir(){$('qp').innerHTML=pessoas.map(p=>`<label class="card row" style="border:1px solid #8884">${p.emoji||'🙂'} ${E(cap(p.nome))}<input type="checkbox" value="${E(p.usuario)}" ${!sel||sel.includes(p.usuario)?'checked':''}></label>`).join('')+'<button type="button" class="w" onclick="ok()">OK</button>';$('qp').hidden=false}
 function ok(){const m=[...$('qp').querySelectorAll('input:checked')].map(c=>c.value);if(!m.length){$('qb').textContent='Marque pelo menos uma pessoa';return}sel=m.length==pessoas.length?null:m;$('qb').textContent='Quem participa: '+(sel?sel.map(u=>nomeDe(u)).join(', '):'todos');$('qp').hidden=true}
 function pegar(f){const a=f.files[0];if(!a)return;const i=new Image();i.onload=()=>{const k=Math.min(1,500/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('prev').src=foto;$('prev').hidden=false};i.src=URL.createObjectURL(a);f.value=''}
 function del(b,i){if(b.dataset.c){d.n.splice(i,1);save()}else{b.dataset.c=1;b.textContent='Confirmar'}}
