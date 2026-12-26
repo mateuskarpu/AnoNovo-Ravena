@@ -1,4 +1,19 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gastos totais - versão 02</title><meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gastos totais - versão 03</title>
+<meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
+<script>
+  // Trava de login: quem abrir sem ter entrado volta pra tela de login
+  const usuarioLogado = sessionStorage.getItem('usuario');
+  const nomeLogado = sessionStorage.getItem('nome');
+  if (!usuarioLogado) location.href = 'index.html';
+  const meuNome = nomeLogado
+    ? nomeLogado.charAt(0).toUpperCase() + nomeLogado.slice(1)
+    : 'Você';
+</script>
 <style>
 *{box-sizing:border-box;font-family:system-ui,sans-serif}:root{--bg:#f3f2fb;--c:#fff;--t:#2b2b3a;--a:#6a5cf0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root{--bg:#15151c;--c:#22222c;--t:#f2f2f6;color-scheme:dark}}
@@ -10,8 +25,16 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
 #saldo{text-align:center;font-size:30px;font-weight:700}#saldo small{display:block;font-size:15px}
 .bar{height:8px;border-radius:8px;background:var(--a);margin-top:8px}small{opacity:.7}
 .foto{flex:1;text-align:center;padding:12px;border:1.5px solid var(--a);border-radius:12px;font-weight:600}
+#ola{font-size:16px;font-weight:600;margin-bottom:6px}
+#sair{margin-top:12px;padding:8px 22px;background:#ffffff2b;color:#fff;border:1.5px solid #ffffff88;font-weight:600;cursor:pointer}
 </style></head><body><main>
-<header><h1>Gastos totais</h1><div id="tot"></div><small>Ano Novo em Ravenna · Versão 02</small></header>
+<header>
+  <div id="ola"></div>
+  <h1>Gastos totais</h1>
+  <div id="tot"></div>
+  <small>Ano Novo em Ravenna · Versão 03</small>
+  <br><button id="sair" onclick="sair()">Sair</button>
+</header>
 <div class="card" id="saldo"></div>
 <nav><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
 <div id="lista"></div>
@@ -19,9 +42,11 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
 <img id="prev" hidden alt="Foto da notinha" style="width:100%;border-radius:12px;margin-top:8px"><button type="button" class="w" id="qb" onclick="abrir()">Quem participa: todos</button><div id="qp" hidden></div><button class="w p">Enviar</button></form>
 <small>Começa com dados de exemplo. Os dados ficam só neste aparelho.</small>
 </main><script>
-let d={p:['Você','Pessoa 2','Pessoa 3'],n:[[0,'Mercado',12000],[1,'Bebidas',6000]]},aba='p',foto='';
+let d={p:[meuNome,'Pessoa 2','Pessoa 3'],n:[[0,'Mercado',12000],[1,'Bebidas',6000]]},aba='p',foto='';
 try{d=JSON.parse(localStorage.v02)||d}catch(e){}
-d.p[0]='Você';
+d.p[0]=meuNome;
+document.getElementById('ola').textContent='Olá, '+meuNome+'!';
+function sair(){sessionStorage.clear();location.href='index.html'}
 const $=i=>document.getElementById(i),R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),E=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function calc(){const g=d.p.map((_,i)=>d.n.filter(n=>n[0]==i).reduce((s,n)=>s+n[2],0)),T=g.reduce((a,b)=>a+b,0),s=g.slice();
 d.n.forEach(n=>{const m=n[4]||d.p.map((_,i)=>i),q=Math.floor(n[2]/m.length),r=n[2]%m.length;m.forEach((i,k)=>s[i]-=q+(k<r?1:0))});
