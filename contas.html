@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Acertar contas - versão 02</title>
+<title>Acertar contas - versão 03</title>
 <script>
   // Trava de login: quem abrir sem ter entrado volta pra tela de login
   const meuUsuario = sessionStorage.getItem('usuario');
@@ -37,13 +37,12 @@ button{font-size:16px;border-radius:12px;padding:12px;border:1.5px solid #8884;b
 </style></head><body><main>
 <header>
   <h1>Acertar contas</h1>
-  <small>Ano Novo em Ravenna · Versão 02</small>
+  <small>Ano Novo em Ravenna · Versão 03</small>
 </header>
 
 <div class="card" id="resumo"></div>
 <div class="card" id="meus"></div>
 <div class="card" id="pagamentos"></div>
-<div class="card" id="saldos"></div>
 
 <button class="w" onclick="location.href='painel.html'">← Voltar</button>
 </main><script>
@@ -89,13 +88,6 @@ function draw(){
   $('pagamentos').innerHTML='<h2>Pra acertar</h2>'+(outros.length
     ? outros.map(a=>`<div class="row"><span class="quem">${avatar(a[0])}<span>${E(nomeDe(a[0]))}<br><small>paga para ${E(nomeDe(a[1]))}</small></span></span><span class="quem"><b>${R(a[2])}</b>${avatar(a[1])}</span></div>`).join('')
     : '<div class="row"><span>🎉 Ninguém mais deve nada.</span></div>');
-  // 4) Saldo de cada integrante: quanto pagou e como esta
-  $('saldos').innerHTML='<h2>Saldo de cada um</h2>'+pessoas.map(p=>{
-    const v=s[p.usuario]||0;
-    const txt=v>0?'Recebe':v<0?'Deve':'Quitado';
-    const cls=v>0?'recebe':v<0?'deve':'quitado';
-    return `<div class="row"><span class="quem">${avatar(p.usuario)}<span>${E(cap(p.nome))}${p.usuario===meuUsuario?' (você)':''}<br><small>Pagou ${R(g[p.usuario]||0)} em notinhas</small></span></span><span style="text-align:right"><small class="${cls}">${txt}</small><br><b class="${cls}">${v?R(Math.abs(v)):'✓'}</b></span></div>`;
-  }).join('');
 }
 function marcarAcertado(para,valor){
   if(!confirm('Marcar que você acertou '+R(valor)+' com '+nomeDe(para)+'?'))return;
