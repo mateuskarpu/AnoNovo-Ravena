@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gastos totais - versão 04</title>
+<title>GASTRÔMETRO DA GALERA - versão 10</title>
 <meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
 <script>
   // Trava de login: quem abrir sem ter entrado volta pra tela de login
@@ -25,14 +25,22 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
 .foto{flex:1;text-align:center;padding:12px;border:1.5px solid var(--a);border-radius:12px;font-weight:600}
 #ola{font-size:16px;font-weight:600;margin-bottom:6px}
 .deve{color:#e5484d;font-weight:600}.recebe{color:#22a35a;font-weight:600}.quitado{opacity:.6;font-weight:600}
+#nivel{font-size:20px;font-weight:800;margin-top:4px}
+#tot{font-size:15px;margin-top:2px}
+.medidor{height:16px;border-radius:99px;background:#ffffff33;margin:14px 0 6px;overflow:hidden}
+#ponteiro{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#22a35a,#f5c542 55%,#e5484d);transition:width .5s}
+.escala{display:flex;justify-content:space-between;font-size:11px;opacity:.85}
 </style></head><body><main>
 <header>
   <div id="ola"></div>
-  <h1>Gastos totais</h1>
+  <h1>🌡️ GASTRÔMETRO DA GALERA</h1>
+  <div id="nivel"></div>
+  <div class="medidor"><div id="ponteiro"></div></div>
+  <div class="escala"><span>🟢 Econômico</span><span>🟡 No ritmo da festa</span><span>Super gastador 🔴</span></div>
   <div id="tot"></div>
-  <small>Ano Novo em Ravenna · Versão 04</small>
+  <small>Ano Novo em Ravenna · Versão 10</small>
 </header>
-<div class="card" id="saldo"></div>
+<div class="card" id="saldo"><small>Quitado</small>R$ 0,00</div>
 <form class="card" onsubmit="add(event)"><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
 <img id="prev" hidden alt="Foto da notinha" style="width:100%;border-radius:12px;margin-top:8px"><button type="button" class="w" id="qb" onclick="abrir()">Quem participa: todos</button><div id="qp" hidden></div><button class="w p">Enviar</button></form>
 <nav><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
@@ -69,8 +77,12 @@ function entreNos(outro){
   return v;
 }
 function draw(){const{g,T,s,A}=calc(),x=s[meuUsuario]||0;
+const niveis=[[50000,'🟢 Segurando a onda'],[100000,'🟢 Econômico'],[200000,'🟡 No ritmo da festa'],[350000,'🟠 Gastando bem'],[500000,'🔴 Mão aberta'],[Infinity,'🔥 SUPER GASTADOR']];
+const nivel=niveis.find(n=>T<n[0])[1];
+$('nivel').textContent=nivel;
+$('ponteiro').style.width=Math.min(100,T/600000*100)+'%';
 $('tot').textContent=R(T)+' no grupo';
-$('saldo').innerHTML=`<small>${x<0?'Você deve':x>0?'Você recebe':'Quitado'}</small>${x?R(Math.abs(x)):'✓'}`;$('saldo').style.color=x<0?'#e5484d':x>0?'#22a35a':'#9a9aa5';
+$('saldo').innerHTML=`<small>${x<0?'Você deve':x>0?'Você recebe':'Quitado'}</small>${R(Math.abs(x))}`;$('saldo').style.color=x<0?'#e5484d':x>0?'#22a35a':'#9a9aa5';
 const max=Math.max(...pessoas.map(p=>g[p.usuario]||0),1),c=h=>`<div class="card">${h}</div>`;
 const outros=pessoas.filter(p=>p.usuario!==meuUsuario);
 $('lista').innerHTML=aba=='p'?(outros.length?outros.map(p=>{const v=entreNos(p.usuario);
