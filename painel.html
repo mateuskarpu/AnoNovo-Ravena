@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GASTRÔMETRO DA GALERA - versão 24</title>
+<title>GASTRÔMETRO DA GALERA - versão 25</title>
 <meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
 <script>
   // Trava de login: quem abrir sem ter entrado volta pra tela de login
@@ -40,7 +40,7 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
   <div class="medidor"><div id="ponteiro"></div></div>
   <div class="escala"><span>🟢 Econômico</span><span>🟡 No ritmo da festa</span><span>Super gastador 🔴</span></div>
   <div id="tot"></div>
-  <small>Ano Novo em Ravenna · Versão 24</small>
+  <small>Ano Novo em Ravenna · Versão 25</small>
 </header>
 <div class="card" id="saldo"><small>Quitado</small>R$ 0,00</div>
 <form class="card" onsubmit="add(event)"><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
@@ -48,6 +48,7 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
 <nav hidden><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
 <div id="lista"></div>
 <button class="w" onclick="location.href='contas.html'" style="background:linear-gradient(135deg,#6a5cf0,#f05cae);color:#fff;font-weight:700;border:0">Acertar contas</button>
+<button class="w" onclick="location.href='notas.html'" style="font-weight:700">Todas as notas</button>
 </main><script>
 const API='https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
 let pessoas=[{usuario:meuUsuario,nome:meuNome,emoji:meuEmoji}];
