@@ -22,21 +22,27 @@
     border-radius: 50%; font-size: 56px; line-height: 110px;
     background: linear-gradient(135deg, #6a5cf0, #f05cae);
   }
-  h1 { font-size: 26px; margin: 12px 0 20px; }
+  h1 { font-size: 26px; margin: 12px 0 4px; }
+  h2 { font-size: 20px; margin: 16px 0 8px; }
+  label {
+    display: block; text-align: left;
+    font-size: 14px; font-weight: 600; margin-top: 14px;
+  }
   input, button {
-    width: 100%; padding: 14px; margin-top: 12px;
+    width: 100%; padding: 14px; margin-top: 6px;
     border-radius: 12px; font-size: 16px;
   }
   input { border: 1.5px solid #ddd; background: #fff; color: #222; }
   button {
-    border: 1.5px solid #6a5cf0; background: #fff;
-    color: #6a5cf0; font-weight: 600; cursor: pointer;
+    border: 1.5px solid #6a5cf0; background: #6a5cf0;
+    color: #fff; font-weight: 600; cursor: pointer; margin-top: 18px;
   }
   button:disabled { opacity: .5; }
-  .p { background: #6a5cf0; color: #fff; }
+  .troca { font-size: 14px; margin: 16px 0 0; }
+  .troca a { color: #6a5cf0; font-weight: 700; cursor: pointer; }
   #msg { font-size: 14px; margin: 14px 0 0; min-height: 18px; }
   .versao { font-size: 12px; opacity: .6; margin: 14px 0 0; }
-  .escondido { display: none; }
+  [hidden] { display: none !important; }
   @media (prefers-color-scheme: dark) {
     main { background: #22222c; color: #f2f2f6; }
   }
@@ -47,106 +53,102 @@
   <div class="foto">🎆</div>
   <h1>Ano Novo em Ravenna</h1>
 
-  <input id="nome" placeholder="Seu primeiro nome apenas" aria-label="Nome" autocomplete="username">
-  <input id="senha" type="password" placeholder="Sua senha" aria-label="Senha" autocomplete="current-password">
-  <input id="repetirSenha" class="escondido" type="password" placeholder="Repita sua senha" aria-label="Repita sua senha" autocomplete="new-password">
+  <!-- TELA DE ENTRAR -->
+  <section id="telaLogin">
+    <h2>Entrar</h2>
+    <label for="loginNome">Nome</label>
+    <input id="loginNome" placeholder="Seu primeiro nome apenas" autocomplete="username">
+    <label for="loginSenha">Senha</label>
+    <input id="loginSenha" type="password" placeholder="Sua senha" autocomplete="current-password">
+    <button id="btnEntrar">Entrar</button>
+    <p class="troca">Ainda não tem conta? <a id="linkCadastro">Registre-se</a></p>
+  </section>
 
-  <button id="entrar" class="p">Entrar</button>
-  <button id="registrar" class="p escondido">Registrar</button>
-  <button id="abrirRegistro">Registre-se</button>
-  <button id="voltar" class="escondido">Voltar para entrar</button>
+  <!-- TELA DE REGISTRAR -->
+  <section id="telaCadastro" hidden>
+    <h2>Criar conta</h2>
+    <label for="cadNome">Nome</label>
+    <input id="cadNome" placeholder="Seu primeiro nome apenas" autocomplete="username">
+    <label for="cadSenha">Senha</label>
+    <input id="cadSenha" type="password" placeholder="Crie uma senha" autocomplete="new-password">
+    <label for="cadRepetir">Repita a senha</label>
+    <input id="cadRepetir" type="password" placeholder="Repita sua senha" autocomplete="new-password">
+    <button id="btnRegistrar">Registrar</button>
+    <p class="troca">Já tem conta? <a id="linkLogin">Entrar</a></p>
+  </section>
 
   <p id="msg"></p>
-  <p class="versao">Versão 03</p>
+  <p class="versao">Versão 04</p>
 </main>
 
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
-const campoNome = document.getElementById('nome');
-const campoSenha = document.getElementById('senha');
-const campoRepetir = document.getElementById('repetirSenha');
-const btnEntrar = document.getElementById('entrar');
-const btnRegistrar = document.getElementById('registrar');
-const btnAbrirRegistro = document.getElementById('abrirRegistro');
-const btnVoltar = document.getElementById('voltar');
+const telaLogin = document.getElementById('telaLogin');
+const telaCadastro = document.getElementById('telaCadastro');
 const msg = document.getElementById('msg');
-let modoCadastro = false;
 
-function mostrarCadastro() {
-  modoCadastro = true;
-  campoRepetir.classList.remove('escondido');
-  btnRegistrar.classList.remove('escondido');
-  btnVoltar.classList.remove('escondido');
-  btnEntrar.classList.add('escondido');
-  btnAbrirRegistro.classList.add('escondido');
-  campoSenha.autocomplete = 'new-password';
+document.getElementById('linkCadastro').onclick = () => {
+  telaLogin.hidden = true;
+  telaCadastro.hidden = false;
   msg.textContent = '';
-  campoNome.focus();
+  document.getElementById('cadNome').focus();
+};
+
+document.getElementById('linkLogin').onclick = () => {
+  telaCadastro.hidden = true;
+  telaLogin.hidden = false;
+  msg.textContent = '';
+  document.getElementById('loginNome').focus();
+};
+
+async function chamar(acao, nome, senha) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ acao, usuario: nome.toLowerCase(), nome, senha })
+  });
+  return r.json();
 }
 
-function mostrarLogin() {
-  modoCadastro = false;
-  campoRepetir.classList.add('escondido');
-  btnRegistrar.classList.add('escondido');
-  btnVoltar.classList.add('escondido');
-  btnEntrar.classList.remove('escondido');
-  btnAbrirRegistro.classList.remove('escondido');
-  campoSenha.autocomplete = 'current-password';
-  msg.textContent = '';
-}
-
-async function enviar(acao) {
-  const nome = campoNome.value.trim().split(/\s+/)[0];
-  const senha = campoSenha.value;
-
+document.getElementById('btnEntrar').onclick = async () => {
+  const nome = document.getElementById('loginNome').value.trim().split(/\s+/)[0];
+  const senha = document.getElementById('loginSenha').value;
   if (!nome || !senha) { msg.textContent = 'Preenche nome e senha.'; return; }
-  if (acao === 'cadastro' && senha !== campoRepetir.value) {
-    msg.textContent = 'As senhas não são iguais.';
-    return;
-  }
 
-  const botoes = [btnEntrar, btnRegistrar, btnAbrirRegistro, btnVoltar];
-  botoes.forEach(b => b.disabled = true);
-  msg.textContent = acao === 'cadastro' ? 'Registrando...' : 'Entrando...';
-
+  msg.textContent = 'Entrando...';
   try {
-    const r = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ acao, usuario: nome.toLowerCase(), nome, senha })
-    });
-    const dados = await r.json();
-
+    const dados = await chamar('login', nome, senha);
     if (!dados.ok) { msg.textContent = dados.erro || 'Deu erro, tenta de novo.'; return; }
-
-    if (acao === 'cadastro') {
-      campoNome.value = nome;
-      campoRepetir.value = '';
-      mostrarLogin();
-      msg.textContent = 'Cadastro feito! Agora clica em Entrar.';
-      return;
-    }
-
     sessionStorage.setItem('usuario', nome.toLowerCase());
     sessionStorage.setItem('nome', dados.nome || nome);
     location.href = 'painel.html';
   } catch (e) {
     msg.textContent = 'Sem conexão com o servidor, tenta de novo.';
-  } finally {
-    botoes.forEach(b => b.disabled = false);
   }
-}
+};
 
-btnEntrar.onclick = () => enviar('login');
-btnRegistrar.onclick = () => enviar('cadastro');
-btnAbrirRegistro.onclick = mostrarCadastro;
-btnVoltar.onclick = mostrarLogin;
-campoSenha.addEventListener('keydown', e => {
-  if (e.key === 'Enter') enviar(modoCadastro ? 'cadastro' : 'login');
-});
-campoRepetir.addEventListener('keydown', e => {
-  if (e.key === 'Enter') enviar('cadastro');
-});
+document.getElementById('btnRegistrar').onclick = async () => {
+  const nome = document.getElementById('cadNome').value.trim().split(/\s+/)[0];
+  const senha = document.getElementById('cadSenha').value;
+  const repetir = document.getElementById('cadRepetir').value;
+
+  if (!nome || !senha || !repetir) { msg.textContent = 'Preenche todos os campos.'; return; }
+  if (senha !== repetir) { msg.textContent = 'As senhas não são iguais.'; return; }
+
+  msg.textContent = 'Registrando...';
+  try {
+    const dados = await chamar('cadastro', nome, senha);
+    if (!dados.ok) { msg.textContent = dados.erro || 'Deu erro, tenta de novo.'; return; }
+
+    document.getElementById('loginNome').value = nome;
+    document.getElementById('loginSenha').value = senha;
+    telaCadastro.hidden = true;
+    telaLogin.hidden = false;
+    msg.textContent = 'Conta criada! Agora clica em Entrar.';
+  } catch (e) {
+    msg.textContent = 'Sem conexão com o servidor, tenta de novo.';
+  }
+};
 </script>
 </body>
 </html>
