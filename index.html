@@ -43,6 +43,12 @@
   #msg { font-size: 14px; margin: 14px 0 0; min-height: 18px; }
   .versao { font-size: 12px; opacity: .6; margin: 14px 0 0; }
   [hidden] { display: none !important; }
+  .emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+  .emojis button {
+    margin: 0; padding: 8px 0; font-size: 24px;
+    background: transparent; border: 2px solid transparent; border-radius: 12px;
+  }
+  .emojis button.sel { border-color: #6a5cf0; background: #6a5cf022; }
   @media (prefers-color-scheme: dark) {
     main { background: #22222c; color: #f2f2f6; }
   }
@@ -73,12 +79,45 @@
     <input id="cadSenha" type="password" placeholder="Crie uma senha" autocomplete="new-password">
     <label for="cadRepetir">Repita a senha</label>
     <input id="cadRepetir" type="password" placeholder="Repita sua senha" autocomplete="new-password">
+    <label>Escolha seu emoji de perfil</label>
+    <div class="emojis" id="emojis">
+      <button type="button" class="emoji">🥳</button>
+      <button type="button" class="emoji">😎</button>
+      <button type="button" class="emoji">🤠</button>
+      <button type="button" class="emoji">🥸</button>
+      <button type="button" class="emoji">😈</button>
+      <button type="button" class="emoji">👽</button>
+      <button type="button" class="emoji">🤖</button>
+      <button type="button" class="emoji">🎃</button>
+      <button type="button" class="emoji">😀</button>
+      <button type="button" class="emoji">😁</button>
+      <button type="button" class="emoji">😂</button>
+      <button type="button" class="emoji">🤣</button>
+      <button type="button" class="emoji">😊</button>
+      <button type="button" class="emoji">😍</button>
+      <button type="button" class="emoji">😘</button>
+      <button type="button" class="emoji">😜</button>
+      <button type="button" class="emoji">🤪</button>
+      <button type="button" class="emoji">😏</button>
+      <button type="button" class="emoji">😴</button>
+      <button type="button" class="emoji">🤯</button>
+      <button type="button" class="emoji">🥴</button>
+      <button type="button" class="emoji">🤩</button>
+      <button type="button" class="emoji">😇</button>
+      <button type="button" class="emoji">🙃</button>
+      <button type="button" class="emoji">😉</button>
+      <button type="button" class="emoji">😋</button>
+      <button type="button" class="emoji">🤗</button>
+      <button type="button" class="emoji">🫡</button>
+      <button type="button" class="emoji">🫠</button>
+      <button type="button" class="emoji">🥹</button>
+    </div>
     <button id="btnRegistrar">Registrar</button>
     <p class="troca">Já tem conta? <a id="linkLogin">Entrar</a></p>
   </section>
 
   <p id="msg"></p>
-  <p class="versao">Versão 04</p>
+  <p class="versao">Versão 05</p>
 </main>
 
 <script>
@@ -101,11 +140,20 @@ document.getElementById('linkLogin').onclick = () => {
   document.getElementById('loginNome').focus();
 };
 
+let emojiEscolhido = '';
+document.querySelectorAll('.emoji').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.emoji').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel');
+    emojiEscolhido = b.textContent;
+  };
+});
+
 async function chamar(acao, nome, senha) {
   const r = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ acao, usuario: nome.toLowerCase(), nome, senha })
+    body: JSON.stringify({ acao, usuario: nome.toLowerCase(), nome, senha, emoji: emojiEscolhido })
   });
   return r.json();
 }
@@ -121,6 +169,7 @@ document.getElementById('btnEntrar').onclick = async () => {
     if (!dados.ok) { msg.textContent = dados.erro || 'Deu erro, tenta de novo.'; return; }
     sessionStorage.setItem('usuario', nome.toLowerCase());
     sessionStorage.setItem('nome', dados.nome || nome);
+    sessionStorage.setItem('emoji', dados.emoji || '');
     location.href = 'painel.html';
   } catch (e) {
     msg.textContent = 'Sem conexão com o servidor, tenta de novo.';
@@ -134,6 +183,7 @@ document.getElementById('btnRegistrar').onclick = async () => {
 
   if (!nome || !senha || !repetir) { msg.textContent = 'Preenche todos os campos.'; return; }
   if (senha !== repetir) { msg.textContent = 'As senhas não são iguais.'; return; }
+  if (!emojiEscolhido) { msg.textContent = 'Escolhe um emoji pra ser sua foto de perfil.'; return; }
 
   msg.textContent = 'Registrando...';
   try {
