@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GASTRÔMETRO DA GALERA - versão 17</title>
+<title>GASTRÔMETRO DA GALERA - versão 24</title>
 <meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
 <script>
   // Trava de login: quem abrir sem ter entrado volta pra tela de login
@@ -14,7 +14,7 @@
   const meuNome = nomeBruto.charAt(0).toUpperCase() + nomeBruto.slice(1);
 </script>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}:root{--bg:#f3f2fb;--c:#fff;--t:#2b2b3a;--a:#6a5cf0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;font-family:system-ui,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}:root{--bg:#f3f2fb;--c:#fff;--t:#2b2b3a;--a:#6a5cf0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root{--bg:#15151c;--c:#22222c;--t:#f2f2f6;color-scheme:dark}}
 body{margin:0;background:var(--bg);color:var(--t)}main{max-width:420px;margin:auto;padding:16px 16px 40px}
 header{background:linear-gradient(135deg,#6a5cf0,#b05cf0 60%,#f05cae);color:#fff;border-radius:24px;padding:20px;text-align:center}h1{font-size:22px;margin:0}
@@ -40,13 +40,14 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
   <div class="medidor"><div id="ponteiro"></div></div>
   <div class="escala"><span>🟢 Econômico</span><span>🟡 No ritmo da festa</span><span>Super gastador 🔴</span></div>
   <div id="tot"></div>
-  <small>Ano Novo em Ravenna · Versão 17</small>
+  <small>Ano Novo em Ravenna · Versão 24</small>
 </header>
 <div class="card" id="saldo"><small>Quitado</small>R$ 0,00</div>
-<form class="card" onsubmit="add(event)" hidden><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
+<form class="card" onsubmit="add(event)"><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
 <img id="prev" hidden alt="Foto da notinha" style="width:100%;border-radius:12px;margin-top:8px"><button type="button" class="w" id="qb" onclick="abrir()">Quem participa: todos</button><div id="qp" hidden></div><button class="w p">Enviar</button></form>
 <nav hidden><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
 <div id="lista"></div>
+<button class="w" onclick="location.href='contas.html'" style="background:linear-gradient(135deg,#6a5cf0,#f05cae);color:#fff;font-weight:700;border:0">Acertar contas</button>
 </main><script>
 const API='https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
 let pessoas=[{usuario:meuUsuario,nome:meuNome,emoji:meuEmoji}];
@@ -64,6 +65,7 @@ function calc(){
   let T=0;
   d.n.forEach(n=>{T+=n[2];g[n[0]]=(g[n[0]]||0)+n[2];s[n[0]]=(s[n[0]]||0)+n[2];
     const o=partes(n);Object.keys(o).forEach(u=>s[u]=(s[u]||0)-o[u])});
+  (d.acertos||[]).forEach(a=>{s[a[0]]=(s[a[0]]||0)+a[2];s[a[1]]=(s[a[1]]||0)-a[2]});
   const D=[],C=[],A=[];
   Object.keys(s).forEach(u=>s[u]<0?D.push([u,-s[u]]):s[u]>0&&C.push([u,s[u]]));
   let i=0,j=0;
@@ -76,6 +78,9 @@ function entreNos(outro){
   d.n.forEach(n=>{const o=partes(n);
     if(n[0]===meuUsuario&&o[outro])v+=o[outro];
     if(n[0]===outro&&o[meuUsuario])v-=o[meuUsuario]});
+  (d.acertos||[]).forEach(a=>{
+    if(a[0]===meuUsuario&&a[1]===outro)v+=a[2];
+    if(a[0]===outro&&a[1]===meuUsuario)v-=a[2]});
   return v;
 }
 function draw(){const{g,T,s,A}=calc(),x=s[meuUsuario]||0;
@@ -87,13 +92,16 @@ $('tot').textContent=R(T)+' no grupo';
 $('saldo').innerHTML=`<small>${x<0?'Você deve':x>0?'Você recebe':'Quitado'}</small>${R(Math.abs(x))}`;$('saldo').style.color=x<0?'#e5484d':x>0?'#22a35a':'#9a9aa5';
 const max=Math.max(...pessoas.map(p=>g[p.usuario]||0),1),c=h=>`<div class="card">${h}</div>`;
 const outros=pessoas.filter(p=>p.usuario!==meuUsuario);
-$('lista').innerHTML=aba=='p'?(outros.length?c(outros.map(p=>{const v=entreNos(p.usuario);
+$('lista').innerHTML=aba=='p'?(outros.length?c('<h2 style="margin:2px 0 6px;font-size:20px">Integrantes</h2>'+outros.map(p=>{const v=entreNos(p.usuario);
   const txt=v>0?'Te deve':v<0?'Você deve':'Quitado';
   const cls=v>0?'recebe':v<0?'deve':'quitado';
   return `<div class="row" style="padding:8px 0;border-bottom:1px solid #8883;gap:12px"><span style="display:flex;align-items:center;gap:12px"><span style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#6a5cf033,#f05cae33);display:flex;align-items:center;justify-content:center;font-size:32px;flex:none">${p.emoji||'🙂'}</span><span>${E(cap(p.nome))}<br><small class="${cls}">${txt}</small></span></span><b class="${cls}">${v?R(Math.abs(v)):'✓'}</b></div>`}).join(''))
-  :c('Nenhum outro usuário ainda. Quando alguém se registrar, aparece aqui.'))
+  :c('<h2 style="margin:2px 0 6px;font-size:20px">Integrantes</h2>Nenhum outro usuário ainda. Quando alguém se registrar, aparece aqui.'))
 :aba=='n'?d.n.map((n,i)=>c(`<div class="row">${n[3]?`<img src="${n[3]}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px">`:''}<span>${E(n[1])}<br><small>Pago por ${E(nomeDe(n[0]))} · Dividido com ${n[4]?n[4].map(u=>E(nomeDe(u))).join(', '):'todos'}</small></span><b>${R(n[2])}</b><button onclick="del(this,${i})">Apagar</button></div>`)).join('')||c('Nenhuma notinha ainda.')
-:A.map(a=>c(`${E(nomeDe(a[0]))} paga <b>${R(a[2])}</b> para ${E(nomeDe(a[1]))}`)).join('')||c('Ninguém deve nada.')}
+:A.map(a=>c(`${E(nomeDe(a[0]))} paga <b>${R(a[2])}</b> para ${E(nomeDe(a[1]))}`)).join('')||c('Ninguém deve nada.');
+if(acertosAbertos)$('acertos').innerHTML=A.length?c(A.map(a=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #8883"><span>${E(nomeDe(a[0]))} → ${E(nomeDe(a[1]))}</span><b>${R(a[2])}</b></div>`).join('')):c('🎉 Ninguém deve nada. Tudo quitado!');}
+let acertosAbertos=false;
+function acertar(){acertosAbertos=!acertosAbertos;$('acertos').hidden=!acertosAbertos;$('btnAcertar').textContent=acertosAbertos?'Fechar acertos':'🤝 Acertar contas';draw()}
 function save(){try{localStorage.v04=JSON.stringify(d)}catch(e){}draw()}
 function add(ev){ev.preventDefault();d.n.push([meuUsuario,$('nome').value,Math.round($('val').value*100),foto,sel]);ev.target.reset();sel=null;$('qp').hidden=true;$('qb').textContent='Quem participa: todos';foto='';$('prev').hidden=true;save()}
 function abrir(){$('qp').innerHTML=pessoas.map(p=>`<label class="card row" style="border:1px solid #8884">${p.emoji||'🙂'} ${E(cap(p.nome))}<input type="checkbox" value="${E(p.usuario)}" ${!sel||sel.includes(p.usuario)?'checked':''}></label>`).join('')+'<button type="button" class="w" onclick="ok()">OK</button>';$('qp').hidden=false}
