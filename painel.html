@@ -3,16 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gastos totais - versão 03</title>
+<title>Gastos totais - versão 04</title>
 <meta name="claude:search" content="Racha de notinhas para celular. Permite lançar notinhas com foto da câmera ou galeria, ver o saldo de cada um e quem paga quem.">
 <script>
   // Trava de login: quem abrir sem ter entrado volta pra tela de login
-  const usuarioLogado = sessionStorage.getItem('usuario');
-  const nomeLogado = sessionStorage.getItem('nome');
-  if (!usuarioLogado) location.href = 'index.html';
-  const meuNome = nomeLogado
-    ? nomeLogado.charAt(0).toUpperCase() + nomeLogado.slice(1)
-    : 'Você';
+  const meuUsuario = sessionStorage.getItem('usuario');
+  if (!meuUsuario) location.href = 'index.html';
+  const nomeBruto = sessionStorage.getItem('nome') || meuUsuario || '';
+  const meuNome = nomeBruto.charAt(0).toUpperCase() + nomeBruto.slice(1);
 </script>
 <style>
 *{box-sizing:border-box;font-family:system-ui,sans-serif}:root{--bg:#f3f2fb;--c:#fff;--t:#2b2b3a;--a:#6a5cf0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -26,45 +24,76 @@ input,select,button{font-size:16px;border-radius:12px;padding:12px;border:1.5px 
 .bar{height:8px;border-radius:8px;background:var(--a);margin-top:8px}small{opacity:.7}
 .foto{flex:1;text-align:center;padding:12px;border:1.5px solid var(--a);border-radius:12px;font-weight:600}
 #ola{font-size:16px;font-weight:600;margin-bottom:6px}
-#sair{margin-top:12px;padding:8px 22px;background:#ffffff2b;color:#fff;border:1.5px solid #ffffff88;font-weight:600;cursor:pointer}
+.deve{color:#e5484d;font-weight:600}.recebe{color:#22a35a;font-weight:600}.quitado{opacity:.6;font-weight:600}
 </style></head><body><main>
 <header>
   <div id="ola"></div>
   <h1>Gastos totais</h1>
   <div id="tot"></div>
-  <small>Ano Novo em Ravenna · Versão 03</small>
-  <br><button id="sair" onclick="sair()">Sair</button>
+  <small>Ano Novo em Ravenna · Versão 04</small>
 </header>
 <div class="card" id="saldo"></div>
-<nav><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
-<div id="lista"></div>
 <form class="card" onsubmit="add(event)"><b>Nova notinha</b><input class="w" id="nome" placeholder="O que foi? (ex.: mercado)" required><input class="w" id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Valor (R$)" required><div class="row" style="margin-top:8px"><label class="foto">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegar(this)"></label><label class="foto">Abrir galeria<input type="file" accept="image/*" hidden onchange="pegar(this)"></label></div>
 <img id="prev" hidden alt="Foto da notinha" style="width:100%;border-radius:12px;margin-top:8px"><button type="button" class="w" id="qb" onclick="abrir()">Quem participa: todos</button><div id="qp" hidden></div><button class="w p">Enviar</button></form>
-<small>Começa com dados de exemplo. Os dados ficam só neste aparelho.</small>
+<nav><button onclick="aba='p';draw()">Pessoas</button><button onclick="aba='n';draw()">Notinhas</button><button onclick="aba='a';draw()">Acertos</button></nav>
+<div id="lista"></div>
 </main><script>
-let d={p:[meuNome,'Pessoa 2','Pessoa 3'],n:[[0,'Mercado',12000],[1,'Bebidas',6000]]},aba='p',foto='';
-try{d=JSON.parse(localStorage.v02)||d}catch(e){}
-d.p[0]=meuNome;
+const API='https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
+let pessoas=[{usuario:meuUsuario,nome:meuNome}];
+let d={n:[]},aba='p',foto='',sel=null;
+try{d=JSON.parse(localStorage.v04)||d}catch(e){}
+if(!Array.isArray(d.n))d={n:[]};
 document.getElementById('ola').textContent='Olá, '+meuNome+'!';
-function sair(){sessionStorage.clear();location.href='index.html'}
-const $=i=>document.getElementById(i),R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),E=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-function calc(){const g=d.p.map((_,i)=>d.n.filter(n=>n[0]==i).reduce((s,n)=>s+n[2],0)),T=g.reduce((a,b)=>a+b,0),s=g.slice();
-d.n.forEach(n=>{const m=n[4]||d.p.map((_,i)=>i),q=Math.floor(n[2]/m.length),r=n[2]%m.length;m.forEach((i,k)=>s[i]-=q+(k<r?1:0))});
-const D=[],C=[],A=[];s.forEach((x,i)=>x<0?D.push([i,-x]):x>0&&C.push([i,x]));let i=0,j=0;
-while(i<D.length&&j<C.length){const v=Math.min(D[i][1],C[j][1]);A.push([D[i][0],C[j][0],v]);D[i][1]-=v;C[j][1]-=v;if(!D[i][1])i++;if(!C[j][1])j++}return{g,T,s,A}}
-function draw(){const{g,T,s,A}=calc(),x=s[0];
+const $=i=>document.getElementById(i),R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const cap=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1)};
+const nomeDe=u=>{const p=pessoas.find(p=>p.usuario===u);return cap(p?p.nome:u)};
+const participantes=n=>n[4]&&n[4].length?n[4]:pessoas.map(p=>p.usuario);
+function partes(n){const m=participantes(n),q=Math.floor(n[2]/m.length),r=n[2]%m.length,o={};m.forEach((u,k)=>o[u]=q+(k<r?1:0));return o}
+function calc(){
+  const g={},s={};pessoas.forEach(p=>{g[p.usuario]=0;s[p.usuario]=0});
+  let T=0;
+  d.n.forEach(n=>{T+=n[2];g[n[0]]=(g[n[0]]||0)+n[2];s[n[0]]=(s[n[0]]||0)+n[2];
+    const o=partes(n);Object.keys(o).forEach(u=>s[u]=(s[u]||0)-o[u])});
+  const D=[],C=[],A=[];
+  Object.keys(s).forEach(u=>s[u]<0?D.push([u,-s[u]]):s[u]>0&&C.push([u,s[u]]));
+  let i=0,j=0;
+  while(i<D.length&&j<C.length){const v=Math.min(D[i][1],C[j][1]);A.push([D[i][0],C[j][0],v]);D[i][1]-=v;C[j][1]-=v;if(!D[i][1])i++;if(!C[j][1])j++}
+  return{g,T,s,A};
+}
+// Quanto a outra pessoa me deve no total (positivo) ou eu devo pra ela (negativo)
+function entreNos(outro){
+  let v=0;
+  d.n.forEach(n=>{const o=partes(n);
+    if(n[0]===meuUsuario&&o[outro])v+=o[outro];
+    if(n[0]===outro&&o[meuUsuario])v-=o[meuUsuario]});
+  return v;
+}
+function draw(){const{g,T,s,A}=calc(),x=s[meuUsuario]||0;
 $('tot').textContent=R(T)+' no grupo';
 $('saldo').innerHTML=`<small>${x<0?'Você deve':x>0?'Você recebe':'Quitado'}</small>${x?R(Math.abs(x)):'✓'}`;$('saldo').style.color=x<0?'#e5484d':x>0?'#22a35a':'#9a9aa5';
-const max=Math.max(...g,1),c=h=>`<div class="card">${h}</div>`;
-$('lista').innerHTML=aba=='p'?d.p.map((p,i)=>c(`<div class="row"><span>${E(p)}</span><b>${R(g[i])}</b></div><div class="bar" style="width:${g[i]/max*100}%"></div>`)).join('')
-:aba=='n'?d.n.map((n,i)=>c(`<div class="row">${n[3]?`<img src="${n[3]}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px">`:''}<span>${E(n[1])}<br><small>Pago por ${E(d.p[n[0]])} · Dividido com ${n[4]?n[4].map(k=>E(d.p[k])).join(', '):'todos'}</small></span><b>${R(n[2])}</b><button onclick="del(this,${i})">Apagar</button></div>`)).join('')||c('Nenhuma notinha ainda.')
-:A.map(a=>c(`${E(d.p[a[0]])} paga <b>${R(a[2])}</b> para ${E(d.p[a[1]])}`)).join('')||c('Ninguém deve nada.')}
-function save(){try{localStorage.v02=JSON.stringify(d)}catch(e){}draw()}
-function add(ev){ev.preventDefault();d.n.push([0,$('nome').value,Math.round($('val').value*100),foto,sel]);ev.target.reset();sel=null;$('qp').hidden=true;$('qb').textContent='Quem participa: todos';foto='';$('prev').hidden=true;save()}
-let sel=null;
-function abrir(){$('qp').innerHTML=d.p.map((p,i)=>`<label class="card row" style="border:1px solid #8884">${E(p)}<input type="checkbox" value="${i}" ${!sel||sel.includes(i)?'checked':''}></label>`).join('')+'<button type="button" class="w" onclick="ok()">OK</button>';$('qp').hidden=false}
-function ok(){const m=[...$('qp').querySelectorAll('input:checked')].map(c=>+c.value);if(!m.length){$('qb').textContent='Marque pelo menos uma pessoa';return}sel=m.length==d.p.length?null:m;$('qb').textContent='Quem participa: '+(sel?sel.map(i=>d.p[i]).join(', '):'todos');$('qp').hidden=true}
+const max=Math.max(...pessoas.map(p=>g[p.usuario]||0),1),c=h=>`<div class="card">${h}</div>`;
+const outros=pessoas.filter(p=>p.usuario!==meuUsuario);
+$('lista').innerHTML=aba=='p'?(outros.length?outros.map(p=>{const v=entreNos(p.usuario);
+  const txt=v>0?'Te deve':v<0?'Você deve':'Quitado';
+  const cls=v>0?'recebe':v<0?'deve':'quitado';
+  return c(`<div class="row"><span>${E(cap(p.nome))}</span><b>${R(g[p.usuario]||0)}</b></div><div class="bar" style="width:${(g[p.usuario]||0)/max*100}%"></div><div class="row" style="margin-top:8px"><span class="${cls}">${txt}</span><b class="${cls}">${v?R(Math.abs(v)):'✓'}</b></div>`)}).join('')
+  :c('Nenhum outro usuário ainda. Quando alguém se registrar, aparece aqui.'))
+:aba=='n'?d.n.map((n,i)=>c(`<div class="row">${n[3]?`<img src="${n[3]}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px">`:''}<span>${E(n[1])}<br><small>Pago por ${E(nomeDe(n[0]))} · Dividido com ${n[4]?n[4].map(u=>E(nomeDe(u))).join(', '):'todos'}</small></span><b>${R(n[2])}</b><button onclick="del(this,${i})">Apagar</button></div>`)).join('')||c('Nenhuma notinha ainda.')
+:A.map(a=>c(`${E(nomeDe(a[0]))} paga <b>${R(a[2])}</b> para ${E(nomeDe(a[1]))}`)).join('')||c('Ninguém deve nada.')}
+function save(){try{localStorage.v04=JSON.stringify(d)}catch(e){}draw()}
+function add(ev){ev.preventDefault();d.n.push([meuUsuario,$('nome').value,Math.round($('val').value*100),foto,sel]);ev.target.reset();sel=null;$('qp').hidden=true;$('qb').textContent='Quem participa: todos';foto='';$('prev').hidden=true;save()}
+function abrir(){$('qp').innerHTML=pessoas.map(p=>`<label class="card row" style="border:1px solid #8884">${E(cap(p.nome))}<input type="checkbox" value="${E(p.usuario)}" ${!sel||sel.includes(p.usuario)?'checked':''}></label>`).join('')+'<button type="button" class="w" onclick="ok()">OK</button>';$('qp').hidden=false}
+function ok(){const m=[...$('qp').querySelectorAll('input:checked')].map(c=>c.value);if(!m.length){$('qb').textContent='Marque pelo menos uma pessoa';return}sel=m.length==pessoas.length?null:m;$('qb').textContent='Quem participa: '+(sel?sel.map(u=>nomeDe(u)).join(', '):'todos');$('qp').hidden=true}
 function pegar(f){const a=f.files[0];if(!a)return;const i=new Image();i.onload=()=>{const k=Math.min(1,500/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('prev').src=foto;$('prev').hidden=false};i.src=URL.createObjectURL(a);f.value=''}
 function del(b,i){if(b.dataset.c){d.n.splice(i,1);save()}else{b.dataset.c=1;b.textContent='Confirmar'}}
-draw()
+async function carregarUsuarios(){
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'usuarios'})});
+    const dados=await r.json();
+    if(dados.ok&&dados.usuarios.length)pessoas=dados.usuarios;
+  }catch(e){}
+  draw();
+}
+draw();
+carregarUsuarios();
 </script></body></html>
