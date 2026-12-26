@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acertar contas - versão 02</title>
+<script>
+  // Trava de login: quem abrir sem ter entrado volta pra tela de login
+  const meuUsuario = sessionStorage.getItem('usuario');
+  if (!meuUsuario) location.href = 'index.html';
+  const nomeBruto = sessionStorage.getItem('nome') || meuUsuario || '';
+  const meuEmoji = sessionStorage.getItem('emoji') || '🙂';
+  const meuNome = nomeBruto.charAt(0).toUpperCase() + nomeBruto.slice(1);
+</script>
+<style>
+*{box-sizing:border-box;font-family:system-ui,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+:root{--bg:#f3f2fb;--c:#fff;--t:#2b2b3a;--a:#6a5cf0}
+@media(prefers-color-scheme:dark){:root{--bg:#15151c;--c:#22222c;--t:#f2f2f6;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--t)}
+main{max-width:420px;margin:auto;padding:16px 16px 40px}
+header{background:linear-gradient(135deg,#6a5cf0,#b05cf0 60%,#f05cae);color:#fff;border-radius:24px;padding:20px;text-align:center}
+h1{font-size:22px;margin:0}
+h2{font-size:20px;margin:2px 0 6px}
+.card{background:var(--c);border-radius:16px;padding:14px;margin-top:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #8883}
+.row:last-child{border-bottom:0}
+small{opacity:.7}
+button{font-size:16px;border-radius:12px;padding:12px;border:1.5px solid #8884;background:var(--c);color:var(--t);cursor:pointer}
+.w{width:100%;margin-top:10px}
+.avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#6a5cf033,#f05cae33);display:flex;align-items:center;justify-content:center;font-size:32px;flex:none}
+.quem{display:flex;align-items:center;gap:12px}
+.deve{color:#e5484d;font-weight:600}.recebe{color:#22a35a;font-weight:600}.quitado{color:var(--t);font-weight:600}
+#resumo{text-align:center}
+#resumo .valor{font-size:32px;font-weight:800}
+.seta{font-size:20px;opacity:.6}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header>
+  <h1>Acertar contas</h1>
+  <small>Ano Novo em Ravenna · Versão 02</small>
+</header>
+
+<div class="card" id="resumo"></div>
+<div class="card" id="meus"></div>
+<div class="card" id="pagamentos"></div>
+<div class="card" id="saldos"></div>
+
+<button class="w" onclick="location.href='painel.html'">← Voltar</button>
+</main><script>
+const API='https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
+let pessoas=[{usuario:meuUsuario,nome:meuNome,emoji:meuEmoji}];
+let d={n:[]};
+try{d=JSON.parse(localStorage.v04)||d}catch(e){}
+if(!Array.isArray(d.n))d={n:[]};
+const $=i=>document.getElementById(i),R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const cap=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1)};
+const pessoaDe=u=>pessoas.find(p=>p.usuario===u)||{usuario:u,nome:u,emoji:'🙂'};
+const nomeDe=u=>cap(pessoaDe(u).nome);
+const participantes=n=>n[4]&&n[4].length?n[4]:pessoas.map(p=>p.usuario);
+function partes(n){const m=participantes(n),q=Math.floor(n[2]/m.length),r=n[2]%m.length,o={};m.forEach((u,k)=>o[u]=q+(k<r?1:0));return o}
+// Mesma conta do painel: saldo de cada um e o menor numero de pagamentos pra zerar tudo
+function calc(){
+  const g={},s={};pessoas.forEach(p=>{g[p.usuario]=0;s[p.usuario]=0});
+  let T=0;
+  d.n.forEach(n=>{T+=n[2];g[n[0]]=(g[n[0]]||0)+n[2];s[n[0]]=(s[n[0]]||0)+n[2];
+    const o=partes(n);Object.keys(o).forEach(u=>s[u]=(s[u]||0)-o[u])});
+  (d.acertos||[]).forEach(a=>{s[a[0]]=(s[a[0]]||0)+a[2];s[a[1]]=(s[a[1]]||0)-a[2]});
+  const D=[],C=[],A=[];
+  Object.keys(s).forEach(u=>s[u]<0?D.push([u,-s[u]]):s[u]>0&&C.push([u,s[u]]));
+  D.sort((a,b)=>b[1]-a[1]);C.sort((a,b)=>b[1]-a[1]);
+  let i=0,j=0;
+  while(i<D.length&&j<C.length){const v=Math.min(D[i][1],C[j][1]);A.push([D[i][0],C[j][0],v]);D[i][1]-=v;C[j][1]-=v;if(!D[i][1])i++;if(!C[j][1])j++}
+  return{g,T,s,A};
+}
+function avatar(u){return `<span class="avatar">${pessoaDe(u).emoji||'🙂'}</span>`}
+function draw(){
+  const{g,T,s,A}=calc(),x=s[meuUsuario]||0;
+  // 1) Resumo: total do grupo e a sua situacao
+  $('resumo').innerHTML=
+    `<small>Total gasto no grupo</small><div class="valor">${R(T)}</div>`+
+    `<div class="${x<0?'deve':x>0?'recebe':'quitado'}">${x<0?'Você deve '+R(-x)+' no total':x>0?'Você recebe '+R(x)+' no total':'Você está quitado ✓'}</div>`;
+  // 2) Voce deve acertar: suas dividas, com check pra marcar que pagou
+  const meus=A.filter(a=>a[0]===meuUsuario);
+  $('meus').innerHTML='<h2>Você deve acertar</h2>'+(meus.length
+    ? meus.map(a=>`<div class="row"><span class="quem">${avatar(a[1])}<span>${E(nomeDe(a[1]))}<br><small>Você deve</small></span></span><span class="quem"><b class="deve">${R(a[2])}</b><button onclick="marcarAcertado('${E(a[1])}',${a[2]})" title="Marcar que acertou" style="background:#22a35a;color:#fff;border:0;font-weight:700;width:48px;height:48px;border-radius:50%;font-size:22px;padding:0">✓</button></span></div>`).join('')
+    : '<div class="row"><span>🎉 Você não deve nada pra ninguém.</span></div>');
+  // 3) Pra acertar: os pagamentos entre as outras pessoas
+  const outros=A.filter(a=>a[0]!==meuUsuario);
+  $('pagamentos').innerHTML='<h2>Pra acertar</h2>'+(outros.length
+    ? outros.map(a=>`<div class="row"><span class="quem">${avatar(a[0])}<span>${E(nomeDe(a[0]))}<br><small>paga para ${E(nomeDe(a[1]))}</small></span></span><span class="quem"><b>${R(a[2])}</b>${avatar(a[1])}</span></div>`).join('')
+    : '<div class="row"><span>🎉 Ninguém mais deve nada.</span></div>');
+  // 4) Saldo de cada integrante: quanto pagou e como esta
+  $('saldos').innerHTML='<h2>Saldo de cada um</h2>'+pessoas.map(p=>{
+    const v=s[p.usuario]||0;
+    const txt=v>0?'Recebe':v<0?'Deve':'Quitado';
+    const cls=v>0?'recebe':v<0?'deve':'quitado';
+    return `<div class="row"><span class="quem">${avatar(p.usuario)}<span>${E(cap(p.nome))}${p.usuario===meuUsuario?' (você)':''}<br><small>Pagou ${R(g[p.usuario]||0)} em notinhas</small></span></span><span style="text-align:right"><small class="${cls}">${txt}</small><br><b class="${cls}">${v?R(Math.abs(v)):'✓'}</b></span></div>`;
+  }).join('');
+}
+function marcarAcertado(para,valor){
+  if(!confirm('Marcar que você acertou '+R(valor)+' com '+nomeDe(para)+'?'))return;
+  if(!Array.isArray(d.acertos))d.acertos=[];
+  d.acertos.push([meuUsuario,para,valor,Date.now()]);
+  try{localStorage.v04=JSON.stringify(d)}catch(e){}
+  draw();
+}
+async function carregarUsuarios(){
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'usuarios'})});
+    const dados=await r.json();
+    if(dados.ok&&dados.usuarios.length)pessoas=dados.usuarios;
+  }catch(e){}
+  draw();
+}
+draw();
+carregarUsuarios();
+</script></body></html>
