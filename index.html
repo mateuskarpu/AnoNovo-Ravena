@@ -36,6 +36,7 @@
   .p { background: #6a5cf0; color: #fff; }
   #msg { font-size: 14px; margin: 14px 0 0; min-height: 18px; }
   .versao { font-size: 12px; opacity: .6; margin: 14px 0 0; }
+  .escondido { display: none; }
   @media (prefers-color-scheme: dark) {
     main { background: #22222c; color: #f2f2f6; }
   }
@@ -45,28 +46,67 @@
 <main>
   <div class="foto">🎆</div>
   <h1>Ano Novo em Ravenna</h1>
-  <input id="nome" placeholder="Seu nome" aria-label="Nome" autocomplete="username">
+
+  <input id="nome" placeholder="Seu primeiro nome apenas" aria-label="Nome" autocomplete="username">
   <input id="senha" type="password" placeholder="Sua senha" aria-label="Senha" autocomplete="current-password">
+  <input id="repetirSenha" class="escondido" type="password" placeholder="Repita sua senha" aria-label="Repita sua senha" autocomplete="new-password">
+
   <button id="entrar" class="p">Entrar</button>
-  <button id="registrar">Registre-se</button>
+  <button id="registrar" class="p escondido">Registrar</button>
+  <button id="abrirRegistro">Registre-se</button>
+  <button id="voltar" class="escondido">Voltar para entrar</button>
+
   <p id="msg"></p>
-  <p class="versao">Versão 02</p>
+  <p class="versao">Versão 03</p>
 </main>
 
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwMu7QkdlcuMjOcp-Ctf2znwfuFsxvuOURAMv5w-wgCsnSS8IjlBynRp9thVGI9JViZqg/exec';
 const campoNome = document.getElementById('nome');
 const campoSenha = document.getElementById('senha');
+const campoRepetir = document.getElementById('repetirSenha');
 const btnEntrar = document.getElementById('entrar');
 const btnRegistrar = document.getElementById('registrar');
+const btnAbrirRegistro = document.getElementById('abrirRegistro');
+const btnVoltar = document.getElementById('voltar');
 const msg = document.getElementById('msg');
+let modoCadastro = false;
+
+function mostrarCadastro() {
+  modoCadastro = true;
+  campoRepetir.classList.remove('escondido');
+  btnRegistrar.classList.remove('escondido');
+  btnVoltar.classList.remove('escondido');
+  btnEntrar.classList.add('escondido');
+  btnAbrirRegistro.classList.add('escondido');
+  campoSenha.autocomplete = 'new-password';
+  msg.textContent = '';
+  campoNome.focus();
+}
+
+function mostrarLogin() {
+  modoCadastro = false;
+  campoRepetir.classList.add('escondido');
+  btnRegistrar.classList.add('escondido');
+  btnVoltar.classList.add('escondido');
+  btnEntrar.classList.remove('escondido');
+  btnAbrirRegistro.classList.remove('escondido');
+  campoSenha.autocomplete = 'current-password';
+  msg.textContent = '';
+}
 
 async function enviar(acao) {
-  const nome = campoNome.value.trim();
+  const nome = campoNome.value.trim().split(/\s+/)[0];
   const senha = campoSenha.value;
-  if (!nome || !senha) { msg.textContent = 'Preenche nome e senha.'; return; }
 
-  btnEntrar.disabled = btnRegistrar.disabled = true;
+  if (!nome || !senha) { msg.textContent = 'Preenche nome e senha.'; return; }
+  if (acao === 'cadastro' && senha !== campoRepetir.value) {
+    msg.textContent = 'As senhas não são iguais.';
+    return;
+  }
+
+  const botoes = [btnEntrar, btnRegistrar, btnAbrirRegistro, btnVoltar];
+  botoes.forEach(b => b.disabled = true);
   msg.textContent = acao === 'cadastro' ? 'Registrando...' : 'Entrando...';
 
   try {
@@ -78,7 +118,14 @@ async function enviar(acao) {
     const dados = await r.json();
 
     if (!dados.ok) { msg.textContent = dados.erro || 'Deu erro, tenta de novo.'; return; }
-    if (acao === 'cadastro') { msg.textContent = 'Cadastro feito! Agora clica em Entrar.'; return; }
+
+    if (acao === 'cadastro') {
+      campoNome.value = nome;
+      campoRepetir.value = '';
+      mostrarLogin();
+      msg.textContent = 'Cadastro feito! Agora clica em Entrar.';
+      return;
+    }
 
     sessionStorage.setItem('usuario', nome.toLowerCase());
     sessionStorage.setItem('nome', dados.nome || nome);
@@ -86,13 +133,20 @@ async function enviar(acao) {
   } catch (e) {
     msg.textContent = 'Sem conexão com o servidor, tenta de novo.';
   } finally {
-    btnEntrar.disabled = btnRegistrar.disabled = false;
+    botoes.forEach(b => b.disabled = false);
   }
 }
 
 btnEntrar.onclick = () => enviar('login');
 btnRegistrar.onclick = () => enviar('cadastro');
-campoSenha.addEventListener('keydown', e => { if (e.key === 'Enter') enviar('login'); });
+btnAbrirRegistro.onclick = mostrarCadastro;
+btnVoltar.onclick = mostrarLogin;
+campoSenha.addEventListener('keydown', e => {
+  if (e.key === 'Enter') enviar(modoCadastro ? 'cadastro' : 'login');
+});
+campoRepetir.addEventListener('keydown', e => {
+  if (e.key === 'Enter') enviar('cadastro');
+});
 </script>
 </body>
 </html>
